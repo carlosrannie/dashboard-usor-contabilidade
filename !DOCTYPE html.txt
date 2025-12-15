@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Gerencial | USOR Contabilidade</title>
+  <style>
+    :root{
+      --roxo:#6a3fbf;
+      --lilas:#9b7bdc;
+      --cinza:#f3f3f6;
+      --texto:#1f1f1f;
+      --muted:#6b6b6b;
+      --verde:#2e7d32;
+      --vermelho:#c62828;
+      --borda:#e6e6ee;
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    body{margin:0;background:var(--cinza);color:var(--texto)}
+
+    header{
+      background:linear-gradient(135deg,var(--roxo),var(--lilas));
+      color:#fff;
+      padding:18px 22px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    header .title{display:flex;flex-direction:column;gap:4px}
+    header h1{margin:0;font-size:20px;letter-spacing:.2px}
+    header span{font-size:12.5px;opacity:.92}
+
+    .topbar{
+      background:#fff;
+      border-bottom:1px solid var(--borda);
+      padding:10px 14px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      position:sticky;
+      top:0;
+      z-index:50;
+    }
+    .topbar .grow{flex:1}
+
+    .pill{
+      display:flex;align-items:center;gap:8px;
+      background:#f7f7fb;border:1px solid var(--borda);
+      padding:8px 10px;border-radius:12px;
+    }
+    label{font-size:12.5px;color:var(--muted);font-weight:600}
+    select{
+      border:1px solid var(--borda);
+      border-radius:10px;
+      padding:8px 10px;
+      background:#fff;
+      font-weight:600;
+      cursor:pointer;
+    }
+
+    .tabs{display:flex;gap:8px;align-items:center}
+    .tabs button{
+      border:1px solid var(--borda);
+      background:#f3f3f6;
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:12.5px;
+    }
+    .tabs button.active{background:var(--roxo);color:#fff;border-color:var(--roxo)}
+
+    .container{padding:14px;max-width:1200px;margin:0 auto}
+
+    .grid{display:grid;gap:12px}
+    .grid-4{grid-template-columns:repeat(12,1fr)}
+
+    .card{
+      background:#fff;
+      border:1px solid var(--borda);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:0 2px 8px rgba(20,20,40,.05);
+      min-height:72px;
+    }
+    .card h3{margin:0 0 6px 0;font-size:12.5px;color:var(--muted);font-weight:800}
+    .kpi{font-size:22px;font-weight:900;letter-spacing:.2px}
+    .sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.35}
+    .neg{color:var(--vermelho)}
+    .pos{color:var(--verde)}
+
+    .span-3{grid-column:span 3}
+    .span-4{grid-column:span 4}
+    .span-6{grid-column:span 6}
+    .span-12{grid-column:span 12}
+
+    .hidden{display:none}
+
+    /* gráficos simples (barra) */
+    .barwrap{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+    .barrow{display:flex;align-items:center;gap:10px}
+    .barrow .lbl{width:170px;font-size:12.5px;color:var(--muted);font-weight:700}
+    .bar{
+      flex:1;height:10px;border-radius:999px;
+      background:#f0f0f6;border:1px solid var(--borda);
+      overflow:hidden;
+    }
+    .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--roxo),var(--lilas))}
+    .barrow .val{width:90px;text-align:right;font-size:12.5px;font-weight:800}
+
+    footer{padding:12px 16px;font-size:12px;color:#666;text-align:center}
+
+    @media (max-width: 900px){
+      .span-3,.span-4,.span-6{grid-column:span 12}
+      .barrow .lbl{width:140px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <h1>USOR Contabilidade</h1>
+      <span>Dashboard Gerencial — Análise Financeira (2025)</span>
+    </div>
+    <span id="subtitle" style="font-weight:800">Período: 01 a 11 (Acumulado)</span>
+  </header>
+
+  <div class="topbar">
+    <!-- Filtro removido: manter somente informações acumuladas (01 a 11) -->
+    <div class="grow"></div>
+
+    <div class="tabs" role="tablist" aria-label="Abas do dashboard">
+      <button class="active" data-tab="1" onclick="showTab(1)">Resumo</button>
+      <button data-tab="2" onclick="showTab(2)">Patrimônio</button>
+      <button data-tab="3" onclick="showTab(3)">Resultado</button>
+      <button data-tab="4" onclick="showTab(4)">Despesas</button>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- TELA 1: RESUMO -->
+    <section id="tab1" class="grid grid-4" aria-label="Resumo">
+      <div class="card span-3">
+        <h3>Receita Bruta</h3>
+        <div class="kpi" id="k_receitaBruta">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>Receita Líquida</h3>
+        <div class="kpi" id="k_receitaLiquida">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>Lucro Bruto</h3>
+        <div class="kpi" id="k_lucroBruto">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>Resultado Líquido</h3>
+        <div class="kpi" id="k_resultadoLiquido">—</div>
+      </div>
+
+      <div class="card span-3">
+        <h3>Margem Bruta</h3>
+        <div class="kpi" id="k_margemBruta">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>Margem Líquida</h3>
+        <div class="kpi" id="k_margemLiquida">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>CMV / Receita</h3>
+        <div class="kpi" id="k_cmv">—</div>
+      </div>
+      <div class="card span-3">
+        <h3>Despesas / Receita</h3>
+        <div class="kpi" id="k_despesas">—</div>
+      </div>
+
+      <div class="card span-12">
+        <h3>Diagnóstico Executivo</h3>
+        <div class="sub" id="txt_diagnostico">—</div>
+      </div>
+
+      <div class="card span-12">
+        <h3>Observações importantes (premissas e limitações)</h3>
+        <div class="sub" id="txt_observacoes">—</div>
+      </div>
+    </section>
+
+    <!-- TELA 2: PATRIMÔNIO -->
+    <section id="tab2" class="grid grid-4 hidden" aria-label="Patrimônio">
+      <!-- Ativos mais relevantes -->
+      <div class="card span-4"><h3>Disponibilidades (Caixa/Bancos)</h3><div class="kpi" id="p_dispon">—</div></div>
+      <div class="card span-4"><h3>Estoque</h3><div class="kpi" id="p_estoque">—</div></div>
+      <div class="card span-4"><h3>Imobilizado</h3><div class="kpi" id="p_imobilizado">—</div></div>
+
+      <!-- Passivos mais relevantes -->
+      <div class="card span-4"><h3>Fornecedores</h3><div class="kpi" id="p_fornecedores">—</div></div>
+      <div class="card span-4"><h3>Obrigações Tributárias</h3><div class="kpi" id="p_tributos">—</div></div>
+      <div class="card span-4"><h3>Empréstimos</h3><div class="kpi" id="p_emprestimos">—</div></div>
+
+      <!-- Patrimônio Líquido (resultado acumulado) -->
+      <div class="card span-12"><h3>Lucros / Prejuízos Acumulados</h3><div class="kpi" id="p_acumulado">—</div></div>
+
+      <div class="card span-12">
+        <h3>Leitura Patrimonial</h3>
+        <div class="sub" id="txt_patrimonio">—</div>
+      </div>
+    </section>
+
+    <!-- TELA 3: RESULTADO -->
+    <section id="tab3" class="grid grid-4 hidden" aria-label="Resultado">
+      <div class="card span-4"><h3>Receita Líquida (da Bruta)</h3><div class="kpi" id="r_recLiquida">—</div></div>
+      <div class="card span-4"><h3>CMV (da Bruta)</h3><div class="kpi" id="r_cmv">—</div></div>
+      <div class="card span-4"><h3>Lucro Bruto (da Bruta)</h3><div class="kpi" id="r_lucroBruto">—</div></div>
+
+      <div class="card span-4"><h3>Despesas Operacionais (da Bruta)</h3><div class="kpi" id="r_despesas">—</div></div>
+      <div class="card span-4"><h3>Resultado Operacional (da Bruta)</h3><div class="kpi" id="r_resOper">—</div></div>
+      <div class="card span-4"><h3>Resultado Líquido (da Bruta)</h3><div class="kpi" id="r_resLiq">—</div></div>
+
+      <div class="card span-12">
+        <h3>Interpretação do Resultado</h3>
+        <div class="sub" id="txt_resultado">—</div>
+      </div>
+    </section>
+
+    <!-- TELA 4: DESPESAS (ANÁLISE VERTICAL) -->
+    <section id="tab4" class="grid grid-4 hidden" aria-label="Despesas">
+      <div class="card span-6">
+        <h3>Maiores despesas (Análise vertical — % da Receita Bruta)</h3>
+        <div class="barwrap">
+          <div class="barrow"><div class="lbl">Cartão de Crédito</div><div class="bar"><i id="b_cartao"></i></div><div class="val" id="d_cartao">—</div></div>
+          <div class="barrow"><div class="lbl">Serviços de Terceiros</div><div class="bar"><i id="b_terceiros"></i></div><div class="val" id="d_terceiros">—</div></div>
+          <div class="barrow"><div class="lbl">Depreciações</div><div class="bar"><i id="b_deprec"></i></div><div class="val" id="d_deprec">—</div></div>
+          <div class="barrow"><div class="lbl">Despesas Financeiras</div><div class="bar"><i id="b_fin"></i></div><div class="val" id="d_fin">—</div></div>
+          <div class="barrow"><div class="lbl">Pessoal e Encargos</div><div class="bar"><i id="b_pessoal"></i></div><div class="val" id="d_pessoal">—</div></div>
+          <div class="barrow"><div class="lbl">Fretes e Vendas</div><div class="bar"><i id="b_fretes"></i></div><div class="val" id="d_fretes">—</div></div>
+        </div>
+        <div class="sub" style="margin-top:10px" id="txt_despesas">—</div>
+      </div>
+
+      <div class="card span-6">
+        <h3>Resumo rápido</h3>
+        <div class="sub" id="txt_despesasResumo">—</div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    USOR Contabilidade | Dashboard Gerencial
+  </footer>
+
+  <script>
+    // =====================
+    // DADOS
+    // =====================
+    // IMPORTANTE: 01 a 11 está preenchido com números já consolidados.
+    // Os demais períodos estão preenchidos com os valores de Patrimônio que você pediu adicionar.
+    // Se você quiser, depois eu conecto o restante (Resumo/Resultado/Despesas) com os DREs 01-03, 01-06 e 01-09.
+
+    const dados = {
+      '03': {
+        resumo:{
+          receitaBruta:'R$ 775.652,04',
+          receitaLiquida:'R$ 589.420,26',
+          lucroBruto:'R$ 152.111,37',
+          resultado:'-R$ 1.145.748,21',
+          margemBruta:'19,61%',
+          margemLiquida:'-147,71%',
+          cmv:'56,38%',
+          despesas:'(a validar)',
+          diagnostico:'No acumulado do período, a empresa apresentou crescimento relevante de faturamento, porém o volume de despesas operacionais e financeiras supera a capacidade de geração de caixa do negócio. Apesar da margem bruta positiva, o resultado final permanece negativo, indicando que o principal ponto de atenção não está nas vendas, mas sim na estrutura de custos e despesas.'
+        },
+        patrimonio:{
+          disponibilidades:'R$ 25.215,23',
+          estoque:'R$ 1.008.955,28',
+          imobilizado:'R$ 2.787.114,34',
+          fornecedores:'R$ 74.942,35',
+          tributos:'R$ 16.118,39',
+          emprestimos:'R$ 843.873,32',
+          acumulado:'R$ 1.714.803,24 (Lucro)',
+          leitura:'Patrimônio (01 a 03): principais saldos do balancete destacados para leitura gerencial.'
+        },
+        resultado:{
+          recLiquida:'(a validar)', cmv:'(a validar)', lucroBruto:'(a validar)', despesas:'(a validar)', resOper:'(a validar)', resLiq:'(a validar)',
+          texto:'Resultado (01 a 03): aguardando consolidação dos percentuais com base no DRE.'
+        },
+        despesas:{
+          cartao:'(a validar)', terceiros:'(a validar)', deprec:'(a validar)', financeiras:'(a validar)', pessoal:'(a validar)', fretes:'(a validar)',
+          texto:'Despesas (01 a 03): aguardando preenchimento por análise vertical do período.'
+        }
+      },
+
+      '06': {
+        resumo:{
+          receitaBruta:'R$ 775.652,04',
+          receitaLiquida:'R$ 589.420,26',
+          lucroBruto:'R$ 152.111,37',
+          resultado:'-R$ 1.462.202,99',
+          margemBruta:'19,61%',
+          margemLiquida:'-188,52%',
+          cmv:'56,38%',
+          despesas:'(a validar)',
+          diagnostico:'Prévia por período (01 a 06): números do DRE ainda em ajuste fino para despesas/percentuais.'
+        },
+        patrimonio:{
+          disponibilidades:'R$ 33.320,61',
+          estoque:'R$ 1.007.955,28',
+          imobilizado:'R$ 2.879.363,05',
+          fornecedores:'R$ 382.227,65',
+          tributos:'R$ 40.091,97',
+          emprestimos:'R$ 417.995,27',
+          acumulado:'R$ 1.353.048,46 (Lucro)',
+          leitura:'Patrimônio (01 a 06): principais saldos do balancete destacados para leitura gerencial.'
+        },
+        resultado:{
+          recLiquida:'(a validar)', cmv:'(a validar)', lucroBruto:'(a validar)', despesas:'(a validar)', resOper:'(a validar)', resLiq:'(a validar)',
+          texto:'Resultado (01 a 06): aguardando consolidação dos percentuais com base no DRE.'
+        },
+        despesas:{
+          cartao:'(a validar)', terceiros:'(a validar)', deprec:'(a validar)', financeiras:'(a validar)', pessoal:'(a validar)', fretes:'(a validar)',
+          texto:'Despesas (01 a 06): aguardando preenchimento por análise vertical do período.'
+        }
+      },
+
+      '09': {
+        resumo:{
+          receitaBruta:'R$ 1.534.245,54',
+          receitaLiquida:'R$ 1.196.064,76',
+          lucroBruto:'R$ 299.217,23',
+          resultado:'-R$ 2.005.489,46',
+          margemBruta:'19,51%',
+          margemLiquida:'-130,71%',
+          cmv:'58,45%',
+          despesas:'(a validar)',
+          diagnostico:'Prévia por período (01 a 09): números do DRE ainda em ajuste fino para despesas/percentuais.'
+        },
+        patrimonio:{
+          disponibilidades:'-R$ 25.474,24',
+          estoque:'R$ 1.014.955,28',
+          imobilizado:'R$ 2.470.194,57',
+          fornecedores:'R$ 725.651,32',
+          tributos:'R$ 71.957,38',
+          emprestimos:'R$ 2.715.288,58',
+          acumulado:'R$ 815.710,99 (Lucro)',
+          leitura:'Patrimônio (01 a 09): principais saldos do balancete destacados para leitura gerencial.'
+        },
+        resultado:{
+          recLiquida:'(a validar)', cmv:'(a validar)', lucroBruto:'(a validar)', despesas:'(a validar)', resOper:'(a validar)', resLiq:'(a validar)',
+          texto:'Resultado (01 a 09): aguardando consolidação dos percentuais com base no DRE.'
+        },
+        despesas:{
+          cartao:'(a validar)', terceiros:'(a validar)', deprec:'(a validar)', financeiras:'(a validar)', pessoal:'(a validar)', fretes:'(a validar)',
+          texto:'Despesas (01 a 09): aguardando preenchimento por análise vertical do período.'
+        }
+      },
+
+      '11': {
+        resumo:{
+          receitaBruta:'R$ 2.183.409,63',
+          receitaLiquida:'R$ 1.686.408,04',
+          lucroBruto:'R$ 607.659,42',
+          resultado:'-R$ 2.071.253,22',
+          margemBruta:'27,83%',
+          margemLiquida:'-94,86%',
+          cmv:'49,41%',
+          despesas:'112,34%',
+          diagnostico:'Apesar de margem bruta positiva, despesas operacionais consomem mais de 100% da receita, gerando prejuízo relevante.'
+        },
+        patrimonio:{
+          disponibilidades:'R$ 10.253,66',
+          estoque:'R$ 1.018.955,28',
+          imobilizado:'R$ 2.428.593,23',
+          fornecedores:'R$ 110.773,55',
+          tributos:'R$ 100.607,68',
+          emprestimos:'R$ 927.123,18',
+          acumulado:'R$ 739.357,23 (Lucro)',
+          leitura:'A estrutura patrimonial demonstra baixa disponibilidade de caixa frente ao volume de ativos totais, com forte concentração em estoque e imobilizado. Isso reduz a liquidez da empresa e aumenta a dependência de capital de terceiros para sustentar as operações e honrar compromissos de curto prazo.'
+        },
+        resultado:{
+          recLiquida:'77,24%',
+          cmv:'49,41%',
+          lucroBruto:'27,83%',
+          despesas:'112,34%',
+          resOper:'-92,26%',
+          resLiq:'-94,86%',
+          texto:'O resultado evidencia que, embora a operação gere lucro bruto, este não é suficiente para absorver as despesas administrativas, comerciais e financeiras. O prejuízo acumulado indica a necessidade de revisão da estrutura operacional e financeira para restabelecer o equilíbrio econômico do negócio.'
+        },
+        despesas:{
+          cartao:'44,25%',
+          terceiros:'36,09%',
+          deprec:'10,48%',
+          financeiras:'9,41%',
+          pessoal:'~15%',
+          fretes:'6,05%',
+          texto:'A estrutura de despesas demonstra forte concentração em cartão de crédito e serviços de terceiros, que juntos consomem parcela significativa da receita gerada. Esse cenário indica dependência elevada de operações financiadas e serviços terceirizados. Há oportunidades claras de melhoria por meio da renegociação de taxas e prazos do cartão, revisão de contratos com terceiros e reavaliação de processos internos, visando reduzir o custo fixo e variável e melhorar o resultado operacional.'
+        }
+      }
+    };
+
+    // =====================
+    // Helpers
+    // =====================
+    function byId(id){ return document.getElementById(id); }
+
+    function setKpi(el, value){
+      if(!el) return;
+      el.textContent = value;
+      const txt = String(value);
+      el.classList.toggle('neg', txt.trim().startsWith('-'));
+    }
+
+    function percentToNumber(p){
+      if(!p) return 0;
+      const s = String(p)
+        .replace('%','')
+        .replace(',','.')
+        .replace(/[^0-9.-]/g,'');
+      const n = parseFloat(s);
+      return isNaN(n) ? 0 : n;
+    }
+
+    function setBar(barId, percentStr){
+      const bar = byId(barId);
+      if(!bar) return;
+      const n = Math.max(0, Math.min(100, percentToNumber(percentStr)));
+      bar.style.width = n + '%';
+    }
+
+    // =====================
+    // Atualização global
+    // =====================
+    function updatePeriodo(){
+      // Somente acumulado (01 a 11)
+      const d = dados['11'];
+
+      // Cabeçalho
+      byId('subtitle').textContent = 'Período: 01 a 11 (Acumulado)';
+
+      // Resumo
+      setKpi(byId('k_receitaBruta'), d.resumo.receitaBruta);
+      setKpi(byId('k_receitaLiquida'), d.resumo.receitaLiquida);
+      setKpi(byId('k_lucroBruto'), d.resumo.lucroBruto);
+      setKpi(byId('k_resultadoLiquido'), d.resumo.resultado);
+      setKpi(byId('k_margemBruta'), d.resumo.margemBruta);
+      setKpi(byId('k_margemLiquida'), d.resumo.margemLiquida);
+      setKpi(byId('k_cmv'), d.resumo.cmv);
+      setKpi(byId('k_despesas'), d.resumo.despesas);
+      byId('txt_diagnostico').textContent = d.resumo.diagnostico;
+
+      // Observações importantes (fixas para a base recebida)
+      const obsHtml = `
+        <ol style="margin:0; padding-left:18px">
+          <li><strong>Contas a receber:</strong> como não foram disponibilizadas informações de contas a receber, todas as entradas foram interpretadas como vendas e prestação de serviço. O fluxo de recebimentos está destacado na conta <strong>Clientes Diversos</strong>.</li>
+          <li><strong>Contas a pagar:</strong> não foram disponibilizadas informações de contas a pagar. Todas as saídas (pagamentos) foram lançadas na conta <strong>Pagamentos Efetuados</strong>. Nela foram quitadas obrigações a pagar e parte do saldo foi lançado como pagamento de prestação de serviços. O saldo residual refere-se a pagamentos não identificados no extrato bancário.</li>
+          <li><strong>Estoque:</strong> o valor de estoque informado pelo cliente ficou bem inferior ao saldo contábil médio do último ano. Foi realizada uma <strong>projeção</strong> para evitar que o prejuízo ficasse exorbitante.</li>
+        </ol>`;
+      byId('txt_observacoes').innerHTML = obsHtml;
+
+      // Patrimônio (visão enxuta – saldos mais relevantes)
+      setKpi(byId('p_dispon'), d.patrimonio.disponibilidades ?? '(a validar)');
+      setKpi(byId('p_estoque'), d.patrimonio.estoque ?? '(a validar)');
+      setKpi(byId('p_imobilizado'), d.patrimonio.imobilizado ?? '(a validar)');
+      setKpi(byId('p_fornecedores'), d.patrimonio.fornecedores ?? '(a validar)');
+      setKpi(byId('p_tributos'), d.patrimonio.tributos ?? '(a validar)');
+      setKpi(byId('p_emprestimos'), d.patrimonio.emprestimos ?? '(a validar)');
+      setKpi(byId('p_acumulado'), d.patrimonio.acumulado ?? d.resumo.resultado ?? '(a validar)');
+      byId('txt_patrimonio').textContent = d.patrimonio.leitura;
+
+      // Resultado
+      setKpi(byId('r_recLiquida'), d.resultado.recLiquida);
+      setKpi(byId('r_cmv'), d.resultado.cmv);
+      setKpi(byId('r_lucroBruto'), d.resultado.lucroBruto);
+      setKpi(byId('r_despesas'), d.resultado.despesas);
+      setKpi(byId('r_resOper'), d.resultado.resOper);
+      setKpi(byId('r_resLiq'), d.resultado.resLiq);
+      byId('txt_resultado').textContent = d.resultado.texto;
+
+      // Despesas (análise vertical)
+      byId('d_cartao').textContent = d.despesas.cartao;
+      byId('d_terceiros').textContent = d.despesas.terceiros;
+      byId('d_deprec').textContent = d.despesas.deprec;
+      byId('d_fin').textContent = d.despesas.financeiras;
+      byId('d_pessoal').textContent = d.despesas.pessoal;
+      byId('d_fretes').textContent = d.despesas.fretes;
+
+      setBar('b_cartao', d.despesas.cartao);
+      setBar('b_terceiros', d.despesas.terceiros);
+      setBar('b_deprec', d.despesas.deprec);
+      setBar('b_fin', d.despesas.financeiras);
+      setBar('b_pessoal', d.despesas.pessoal);
+      setBar('b_fretes', d.despesas.fretes);
+
+      byId('txt_despesas').textContent = d.despesas.texto;
+      byId('txt_despesasResumo').textContent = 'No acumulado de 01 a 11, as despesas operacionais apresentam nível elevado em relação à receita. Cartão de crédito (' + d.despesas.cartao + ') e serviços de terceiros (' + d.despesas.terceiros + ') concentram o maior impacto, seguidos por despesas financeiras e de pessoal. A redução, renegociação ou reorganização desses gastos é essencial para recuperar margem e aliviar a pressão sobre o caixa.';
+    }
+
+    function showTab(n){
+      document.querySelectorAll('.tabs button').forEach((b,i)=>{
+        b.classList.toggle('active', i===n-1);
+      });
+      ['tab1','tab2','tab3','tab4'].forEach((id,idx)=>{
+        byId(id).classList.toggle('hidden', idx!==n-1);
+      });
+    }
+
+    // init
+    updatePeriodo();
+
+    // =====================
+    // Testes rápidos (não exibidos)
+    // =====================
+    console.assert(typeof dados === 'object' && dados !== null, 'Objeto dados inválido');
+    console.assert(dados['11'] && dados['11'].resumo && dados['11'].resumo.receitaBruta, 'Dados do período 01 a 11 ausentes');
+    console.assert(dados['11'] && dados['11'].patrimonio && dados['11'].resultado && dados['11'].despesas, 'Estruturas do período 01 a 11 ausentes');
+    console.assert(byId('k_receitaBruta') && byId('p_dispon') && byId('d_cartao'), 'Elementos críticos não encontrados no DOM');
+  </script>
+</body>
+</html>
